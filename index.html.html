@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Операционная поддержка | Гант | Веб-совместная работа</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, 'Segoe UI', 'Roboto', sans-serif; }
+        body { background: #f1f5f9; margin: 0; padding: 24px 20px; color: #0f172a; }
+        .container { max-width: 1500px; margin: 0 auto; background: white; border-radius: 28px; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1); padding: 20px 24px 32px; }
+        .department-header { background: linear-gradient(105deg, #1e293b 0%, #2d3a4f 100%); border-radius: 24px; padding: 16px 24px; margin-bottom: 24px; color: white; }
+        .department-header h2 { margin: 0; font-weight: 600; font-size: 1.3rem; }
+        .department-header p { margin: 6px 0 0; opacity: 0.8; font-size: 0.8rem; }
+        h1 { font-size: 1.6rem; font-weight: 600; margin: 0 0 6px 0; }
+        .subhead { color: #475569; border-left: 4px solid #3b82f6; padding-left: 14px; margin-bottom: 20px; font-size: 0.9rem; }
+        
+        .tabs-container { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+        .tab-btn { background: transparent; border: none; font-size: 1rem; font-weight: 600; padding: 8px 20px; border-radius: 40px; cursor: pointer; color: #475569; }
+        .tab-btn.active { background: #3b82f6; color: white; box-shadow: 0 4px 8px rgba(59,130,246,0.2); }
+        .tab-btn:not(.active):hover { background: #eef2ff; }
+        
+        .sync-panel { background: #f1f5f9; border-radius: 20px; padding: 12px 18px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+        .sync-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .sync-btn { background: white; border: 1px solid #cbd5e1; border-radius: 30px; padding: 6px 14px; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: 0.1s; }
+        .sync-btn:hover { background: #e2e8f0; }
+        .import-area { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .import-area input { border-radius: 30px; border: 1px solid #cbd5e1; padding: 6px 12px; font-size: 0.75rem; width: 260px; }
+        .badge-sync { background: #dbeafe; color: #1e40af; border-radius: 30px; padding: 4px 12px; font-size: 0.7rem; }
+        
+        .add-task-panel { background: #f8fafc; border-radius: 24px; padding: 18px 20px; margin-bottom: 28px; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; font-size: 0.7rem; font-weight: 600; color: #1e293b; }
+        .input-group input, .input-group select { background: white; border: 1px solid #cbd5e1; border-radius: 14px; padding: 8px 12px; font-size: 0.8rem; min-width: 120px; }
+        .btn-add { background: #3b82f6; border: none; color: white; font-weight: 600; padding: 8px 20px; border-radius: 40px; cursor: pointer; font-size: 0.8rem; }
+        .btn-add:hover { background: #2563eb; transform: scale(0.97); }
+        
+        .tasks-table-wrapper { overflow-x: auto; border-radius: 20px; border: 1px solid #e2e8f0; margin-bottom: 40px; }
+        .tasks-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 1200px; }
+        .tasks-table th { background: #f8fafc; padding: 14px 10px; text-align: left; font-weight: 700; border-bottom: 2px solid #e2e8f0; }
+        .tasks-table td { padding: 10px 10px; border-bottom: 1px solid #ecf3fa; vertical-align: middle; }
+        .progress-wrapper { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+        .progress-bar-bg { flex: 1; background-color: #e2e8f0; border-radius: 20px; height: 8px; overflow: hidden; }
+        .progress-fill { background: linear-gradient(90deg, #3b82f6, #2563eb); width: 0%; height: 100%; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 40px; font-size: 0.7rem; font-weight: 500; }
+        .badge-const { background: #dbeafe; color: #1e40af; }
+        .badge-temp { background: #fed7aa; color: #9a3412; }
+        .priority-1 { background: #fee2e2; color: #b91c1c; border-radius: 24px; padding: 4px 10px; display: inline-block; font-weight: 600; }
+        .priority-2 { background: #ffedd5; color: #b45309; border-radius: 24px; padding: 4px 10px; }
+        .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .action-btn { background: #f1f5f9; border: none; border-radius: 30px; padding: 5px 10px; font-size: 0.7rem; cursor: pointer; }
+        .delete-btn { background: #fee2e2; color: #b91c1c; }
+        .edit-main-btn { background: #e0f2fe; color: #0369a1; }
+        .refresh-gantt-btn { background: #10b981; color: white; border: none; border-radius: 40px; padding: 6px 16px; font-size: 0.75rem; cursor: pointer; margin-left: 15px; }
+        
+        .gantt-section { margin-top: 24px; background: #ffffff; border-radius: 24px; border: 1px solid #eef2ff; padding: 20px 0 16px; }
+        .gantt-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 0 20px 16px; gap: 12px; }
+        .gantt-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .gantt-controls select { padding: 6px 12px; border-radius: 40px; border: 1px solid #cbd5e1; background: white; font-size: 0.8rem; }
+        .gantt-title { font-weight: 700; font-size: 1.2rem; }
+        .legend { display: flex; gap: 16px; font-size: 0.75rem; align-items: center; }
+        .legend-color { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; }
+        .canvas-wrapper { overflow-x: auto; padding: 20px 10px 10px; }
+        canvas { display: block; background: #fefefe; border-radius: 8px; }
+        .footnote { text-align: right; font-size: 0.7rem; color: #6c757d; padding: 12px 20px 0; border-top: 1px solid #eef2ff; margin-top: 16px; }
+        
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; border-radius: 32px; max-width: 550px; width: 90%; padding: 24px; max-height: 90vh; overflow-y: auto; }
+        .modal-field { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+        .modal-field label { font-weight: 600; font-size: 0.75rem; }
+        .modal-field input, .modal-field select, .modal-field textarea { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 16px; }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+        .save-btn { background: #3b82f6; color: white; border: none; padding: 8px 18px; border-radius: 40px; cursor: pointer; }
+        .cancel-btn { background: #e2e8f0; color: #1e293b; border: none; padding: 8px 18px; border-radius: 40px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="department-header">
+        <h2>🏪 Отдел операционной поддержки и улучшений розничных магазинов малого формата</h2>
+        <p>📡 Веб-версия · Обмен данными через буфер обмена или файл · Вкладки: Иван / Кирилл</p>
+    </div>
+    <h1>📋 Реестр задач</h1>
+    <div class="subhead">➕ Все изменения сохраняются в браузере. Чтобы синхронизировать с коллегами, используйте кнопки ниже.</div>
+
+    <!-- Панель синхронизации -->
+    <div class="sync-panel">
+        <div class="sync-buttons">
+            <button class="sync-btn" id="exportBtn">📥 Экспорт задач (JSON)</button>
+            <button class="sync-btn" id="copyToClipboardBtn">📋 Скопировать в буфер</button>
+            <label class="sync-btn" for="importFileInput">📤 Импорт из файла</label>
+            <input type="file" id="importFileInput" accept=".json" style="display:none">
+        </div>
+        <div class="import-area">
+            <input type="text" id="pasteJsonInput" placeholder="Вставьте JSON из буфера">
+            <button class="sync-btn" id="loadFromPasteBtn">Загрузить из буфера</button>
+        </div>
+        <div class="badge-sync">💡 Экспортируйте данные → отправьте файл или JSON коллегам → они импортируют и увидят все изменения</div>
+    </div>
+
+    <div class="tabs-container">
+        <button class="tab-btn" data-filter="Кирилл">🧑‍💻 Кирилл (текущие задачи)</button>
+        <button class="tab-btn" data-filter="Иван">👨‍💼 Иван (расширенный пул)</button>
+    </div>
+
+    <div class="add-task-panel">
+        <div class="input-group"><span>Цель</span><input type="text" id="newGoal" value="Операционная"></div>
+        <div class="input-group"><span>Задача</span><input type="text" id="newTask" value="Новая задача"></div>
+        <div class="input-group"><span>Начало</span><input type="date" id="newStartDate" value="2026-02-01"></div>
+        <div class="input-group"><span>Дедлайн</span><input type="date" id="newDeadline" value="2026-05-01"></div>
+        <div class="input-group"><span>Важность</span><select id="newImportance"><option value="1">1 (высокая)</option><option value="2">2 (средняя)</option></select></div>
+        <div class="input-group"><span>%</span><input type="number" id="newPercent" value="0" min="0" max="100" step="5"></div>
+        <div class="input-group"><span>Тип</span><select id="newType"><option value="Постоянная задача">Постоянная</option><option value="Временная задача">Временная</option></select></div>
+        <div class="input-group"><span>Ответственный</span><input type="text" id="newResponsible" value="Кирилл"></div>
+        <div class="input-group"><span>Комментарий</span><input type="text" id="newComment"></div>
+        <button class="btn-add" id="addTaskBtn">➕ Добавить</button>
+    </div>
+
+    <div class="tasks-table-wrapper">
+        <table class="tasks-table">
+            <thead><tr><th>Цель</th><th>Задача</th><th>Начало</th><th>Дедлайн</th><th>Важность</th><th>Прогресс</th><th>Тип</th><th>Комментарий</th><th>Ответственный</th><th>Действия</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="gantt-section">
+        <div class="gantt-header">
+            <div class="gantt-title">📅 Диаграмма Ганта (2026 год)</div>
+            <div class="gantt-controls">
+                <select id="ganttScaleSelect">
+                    <option value="months" selected>🗓️ По месяцам</option>
+                    <option value="weeks">📆 По неделям</option>
+                    <option value="days">📅 По дням (выберите месяц)</option>
+                </select>
+                <select id="monthPicker" style="display: none;">
+                    <option value="0">Январь</option><option value="1">Февраль</option><option value="2">Март</option><option value="3">Апрель</option>
+                    <option value="4">Май</option><option value="5">Июнь</option><option value="6">Июль</option><option value="7">Август</option>
+                    <option value="8">Сентябрь</option><option value="9">Октябрь</option><option value="10">Ноябрь</option><option value="11">Декабрь</option>
+                </select>
+                <button class="refresh-gantt-btn" id="manualRefreshBtn">🔄 Обновить</button>
+            </div>
+            <div class="legend">
+                <span><span class="legend-color" style="background: rgba(59, 130, 246, 0.3); border-bottom: 4px solid #3b82f6;"></span> Выполнение (%)</span>
+                <span><span class="legend-color" style="background: #ef4444; border-radius: 50%;"></span> Дедлайн</span>
+            </div>
+        </div>
+        <div class="canvas-wrapper">
+            <canvas id="ganttCanvas"></canvas>
+        </div>
+        <div class="footnote">* Отображаются задачи с датами на 2026 год. Используйте экспорт/импорт для обмена данными с коллегами.</div>
+    </div>
+</div>
+
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <h3>✏️ Редактирование задачи</h3>
+        <div class="modal-field"><label>Цель</label><input type="text" id="editGoal"></div>
+        <div class="modal-field"><label>Задача</label><input type="text" id="editTask"></div>
+        <div class="modal-field"><label>Дата начала</label><input type="date" id="editStartDate"></div>
+        <div class="modal-field"><label>Дедлайн</label><input type="date" id="editDeadline"></div>
+        <div class="modal-field"><label>Важность</label><select id="editImportance"><option value="1">1 — высокая</option><option value="2">2 — средняя</option></select></div>
+        <div class="modal-field"><label>Процент</label><input type="number" id="editPercent" min="0" max="100" step="5"></div>
+        <div class="modal-field"><label>Тип</label><select id="editType"><option value="Постоянная задача">Постоянная</option><option value="Временная задача">Временная</option></select></div>
+        <div class="modal-field"><label>Ответственный</label>
+            <select id="editResponsibleSelect"><option value="Иван">Иван</option><option value="Кирилл">Кирилл</option><option value="Анна">Анна</option><option value="Дмитрий">Дмитрий</option><option value="Елена">Елена</option><option value="__other__">✏️ Другой</option></select>
+            <input type="text" id="editResponsibleOther" placeholder="Введите имя" style="display:none;">
+        </div>
+        <div class="modal-field"><label>Комментарий</label><textarea id="editComment" rows="2"></textarea></div>
+        <div class="modal-buttons"><button class="cancel-btn" id="modalCancel">Отмена</button><button class="save-btn" id="modalSave">Сохранить</button></div>
+    </div>
+</div>
+
+<script>
+    // ---------- ДАННЫЕ (по умолчанию) ----------
+    let tasks = [
+        { goal: "Открытие и переводы", task: "1. Открытие", startDate: "2026-01-15", deadline: "2026-03-22", importance: 1, percent: 95, type: "Постоянная задача", comment: "Задача выполняется", responsible: "Иван" },
+        { goal: "Открытие и переводы", task: "2. Переводы с ДС", startDate: "2026-02-05", deadline: "2026-04-18", importance: 1, percent: 75, type: "Постоянная задача", comment: "", responsible: "Иван" },
+        { goal: "Открытие и переводы", task: "3. Переводы без ДС на подвоз", startDate: "2026-03-10", deadline: "2026-05-25", importance: 1, percent: 40, type: "Временная задача", comment: "Практически все тт переведены", responsible: "Кирилл" },
+        { goal: "Добавление инструкции", task: "Мониторинг изменений", startDate: "2026-04-01", deadline: "2026-06-12", importance: 1, percent: 90, type: "Постоянная задача", comment: "", responsible: "Кирилл" },
+        { goal: "Мониторинг цен доставки", task: "Контроль завышения цен", startDate: "2026-05-15", deadline: "2026-07-20", importance: 2, percent: 50, type: "Постоянная задача", comment: "", responsible: "Кирилл" },
+        { goal: "Сокращение затрат на расквантовку", task: "Сверка данных с Мариной и Ренатом", startDate: "2026-02-20", deadline: "2026-03-16", importance: 1, percent: 70, type: "Постоянная задача", comment: "Задача выполняется", responsible: "Иван" },
+        { goal: "Роботизация доставки", task: "Использование роверов", startDate: "2026-03-01", deadline: "2026-04-18", importance: 2, percent: 5, type: "Постоянная задача", comment: "Вернемся после появления ровера", responsible: "Иван" },
+        { goal: "Переход на платформу М4", task: "Обсуждение перехода", startDate: "2026-02-10", deadline: "2026-03-10", importance: 2, percent: 10, type: "Постоянная задача", comment: "", responsible: "Иван" },
+        { goal: "Отчет по вылетам", task: "Выгрузка еженедельная", startDate: null, deadline: "2026-12-20", importance: 1, percent: 100, type: "Постоянная задача", comment: "Регулярно", responsible: "Иван" },
+    ];
+    
+    let currentFilter = "Кирилл";
+    let currentEditIndex = null;
+    let currentScale = 'months';
+    let selectedMonth = 2;
+    
+    // Сохранение в localStorage
+    function saveToLocalStorage() { localStorage.setItem('tasks_gantt_team', JSON.stringify(tasks)); }
+    function loadFromLocalStorage() {
+        const saved = localStorage.getItem('tasks_gantt_team');
+        if (saved) {
+            try { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) tasks = parsed; } catch(e) {}
+        }
+    }
+    loadFromLocalStorage();
+    
+    // ---- Функции синхронизации (экспорт/импорт) ----
+    function exportTasks() {
+        const dataStr = JSON.stringify(tasks, null, 2);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tasks_backup_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+    
+    async function copyToClipboard() {
+        const dataStr = JSON.stringify(tasks, null, 2);
+        try {
+            await navigator.clipboard.writeText(dataStr);
+            alert("✅ Данные скопированы в буфер обмена. Отправьте их коллеге!");
+        } catch(e) { alert("Ошибка копирования: " + e); }
+    }
+    
+    function importFromFile(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (Array.isArray(imported)) {
+                    tasks = imported;
+                    saveToLocalStorage();
+                    renderTableAndGantt();
+                    alert("✅ Импорт выполнен успешно!");
+                } else throw new Error("Не массив");
+            } catch(err) { alert("Ошибка: неверный формат JSON"); }
+        };
+        reader.readAsText(file);
+    }
+    
+    function loadFromPaste() {
+        const jsonStr = document.getElementById('pasteJsonInput').value.trim();
+        if (!jsonStr) { alert("Вставьте JSON в поле"); return; }
+        try {
+            const imported = JSON.parse(jsonStr);
+            if (Array.isArray(imported)) {
+                tasks = imported;
+                saveToLocalStorage();
+                renderTableAndGantt();
+                alert("✅ Данные загружены из буфера!");
+                document.getElementById('pasteJsonInput').value = '';
+            } else throw new Error();
+        } catch(e) { alert("Неверный формат JSON"); }
+    }
+    
+    // ---- Таблица и Гант ----
+    function getFilteredTasks() { return tasks.filter(t => t.responsible === currentFilter); }
+    
+    function renderTable() {
+        const filtered = getFilteredTasks();
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        filtered.forEach((task, idx) => {
+            const globalIdx = tasks.findIndex(t => t === task);
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = task.goal;
+            row.insertCell(1).innerText = task.task;
+            row.insertCell(2).innerText = task.startDate || '—';
+            row.insertCell(3).innerText = task.deadline || '—';
+            const impCell = row.insertCell(4);
+            const spanImp = document.createElement('span');
+            spanImp.className = task.importance === 1 ? 'priority-1' : 'priority-2';
+            spanImp.innerText = `Важность ${task.importance}`;
+            impCell.appendChild(spanImp);
+            const progCell = row.insertCell(5);
+            const wrapper = document.createElement('div');
+            wrapper.className = 'progress-wrapper';
+            const barBg = document.createElement('div');
+            barBg.className = 'progress-bar-bg';
+            const fill = document.createElement('div');
+            fill.className = 'progress-fill';
+            fill.style.width = `${task.percent}%`;
+            barBg.appendChild(fill);
+            const percentSpan = document.createElement('span');
+            percentSpan.innerText = `${task.percent}%`;
+            wrapper.appendChild(barBg);
+            wrapper.appendChild(percentSpan);
+            progCell.appendChild(wrapper);
+            const typeCell = row.insertCell(6);
+            const typeSpan = document.createElement('span');
+            typeSpan.className = task.type.includes('Постоянная') ? 'badge badge-const' : 'badge badge-temp';
+            typeSpan.innerText = task.type === "Постоянная задача" ? "📌 Постоянная" : "⏳ Временная";
+            typeCell.appendChild(typeSpan);
+            row.insertCell(7).innerText = task.comment || '—';
+            row.insertCell(8).innerText = task.responsible;
+            const actionsCell = row.insertCell(9);
+            actionsCell.className = 'action-buttons';
+            const percentBtn = document.createElement('button');
+            percentBtn.innerText = '✎ %';
+            percentBtn.className = 'action-btn';
+            percentBtn.onclick = () => { let p = prompt('Новый %', task.percent); if(p && !isNaN(parseInt(p))) { task.percent = Math.min(100,Math.max(0,parseInt(p))); renderTableAndGantt(); saveToLocalStorage(); } };
+            const editBtn = document.createElement('button');
+            editBtn.innerText = '✎ Ред.';
+            editBtn.className = 'action-btn edit-main-btn';
+            editBtn.onclick = () => openEditModal(globalIdx);
+            const delBtn = document.createElement('button');
+            delBtn.innerText = '🗑';
+            delBtn.className = 'action-btn delete-btn';
+            delBtn.onclick = () => { if(confirm('Удалить задачу?')) { tasks.splice(globalIdx,1); renderTableAndGantt(); saveToLocalStorage(); } };
+            actionsCell.append(percentBtn, editBtn, delBtn);
+        });
+    }
+    
+    function openEditModal(idx) {
+        currentEditIndex = idx;
+        const t = tasks[idx];
+        document.getElementById('editGoal').value = t.goal;
+        document.getElementById('editTask').value = t.task;
+        document.getElementById('editStartDate').value = t.startDate || '';
+        document.getElementById('editDeadline').value = t.deadline || '';
+        document.getElementById('editImportance').value = t.importance;
+        document.getElementById('editPercent').value = t.percent;
+        document.getElementById('editType').value = t.type;
+        const sel = document.getElementById('editResponsibleSelect');
+        const other = document.getElementById('editResponsibleOther');
+        if (['Иван','Кирилл','Анна','Дмитрий','Елена'].includes(t.responsible)) {
+            sel.value = t.responsible;
+            other.style.display = 'none';
+        } else {
+            sel.value = '__other__';
+            other.style.display = 'block';
+            other.value = t.responsible;
+        }
+        document.getElementById('editComment').value = t.comment || '';
+        document.getElementById('editModal').style.display = 'flex';
+    }
+    
+    function saveModalChanges() {
+        if (currentEditIndex === null) return;
+        const t = tasks[currentEditIndex];
+        t.goal = document.getElementById('editGoal').value.trim() || 'Без цели';
+        t.task = document.getElementById('editTask').value.trim() || 'Без задачи';
+        t.startDate = document.getElementById('editStartDate').value || null;
+        t.deadline = document.getElementById('editDeadline').value || null;
+        t.importance = parseInt(document.getElementById('editImportance').value);
+        t.percent = Math.min(100, Math.max(0, parseInt(document.getElementById('editPercent').value) || 0));
+        t.type = document.getElementById('editType').value;
+        const sel = document.getElementById('editResponsibleSelect');
+        let resp = sel.value === '__other__' ? document.getElementById('editResponsibleOther').value.trim() : sel.value;
+        t.responsible = resp || 'Не указан';
+        t.comment = document.getElementById('editComment').value;
+        renderTableAndGantt();
+        saveToLocalStorage();
+        closeModal();
+    }
+    
+    function addNewTask() {
+        const goal = document.getElementById('newGoal').value.trim();
+        const taskName = document.getElementById('newTask').value.trim();
+        if (!goal || !taskName) { alert('Заполните цель и задачу'); return; }
+        const startDate = document.getElementById('newStartDate').value || null;
+        const deadline = document.getElementById('newDeadline').value || null;
+        const importance = parseInt(document.getElementById('newImportance').value);
+        let percent = Math.min(100, Math.max(0, parseInt(document.getElementById('newPercent').value) || 0));
+        const type = document.getElementById('newType').value;
+        const responsible = document.getElementById('newResponsible').value.trim() || 'Ответственный';
+        const comment = document.getElementById('newComment').value.trim();
+        tasks.push({ goal, task: taskName, startDate, deadline, importance, percent, type, comment, responsible });
+        renderTableAndGantt();
+        saveToLocalStorage();
+        document.getElementById('newTask').value = '';
+        document.getElementById('newComment').value = '';
+        document.getElementById('newPercent').value = '0';
+    }
+    
+    function closeModal() { document.getElementById('editModal').style.display = 'none'; currentEditIndex = null; }
+    
+    // Гант (упрощённый, но рабочий)
+    function drawGantt() {
+        const canvas = document.getElementById('ganttCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const filtered = getFilteredTasks();
+        const tasksToDraw = filtered.filter(t => (t.deadline && t.deadline.startsWith('2026')) || (t.startDate && t.startDate.startsWith('2026')));
+        const leftMargin = 180, topMargin = 48, rowHeight = 38;
+        let totalWidthPx = 0, segments = [];
+        if (currentScale === 'months') {
+            totalWidthPx = 12 * 100;
+            for (let i = 0; i < 12; i++) segments.push({ startX: leftMargin + i*100, endX: leftMargin + (i+1)*100, label: ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'][i] });
+        } else if (currentScale === 'weeks') {
+            totalWidthPx = 52 * 42;
+            for (let i = 0; i < 52; i++) segments.push({ startX: leftMargin + i*42, endX: leftMargin + (i+1)*42, label: `${i+1}` });
+        } else {
+            const daysInM = new Date(2026, selectedMonth+1, 0).getDate();
+            totalWidthPx = daysInM * 44;
+            for (let i = 0; i < daysInM; i++) segments.push({ startX: leftMargin + i*44, endX: leftMargin + (i+1)*44, label: `${i+1}` });
+        }
+        const canvasWidth = leftMargin + totalWidthPx + 50;
+        const canvasHeight = Math.max(380, topMargin + tasksToDraw.length * rowHeight + 40);
+        canvas.width = canvasWidth; canvas.height = canvasHeight;
+        ctx.clearRect(0,0,canvasWidth,canvasHeight);
+        if (tasksToDraw.length === 0) { ctx.fillStyle = '#64748b'; ctx.font='13px system-ui'; ctx.fillText(`Нет задач для ${currentFilter}`, leftMargin+20, canvasHeight/2); return; }
+        ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#1e293b'; ctx.font='11px system-ui'; ctx.textAlign='center';
+        for (let s of segments) {
+            ctx.beginPath(); ctx.moveTo(s.startX, topMargin-5); ctx.lineTo(s.startX, topMargin+tasksToDraw.length*rowHeight); ctx.stroke();
+            ctx.fillText(s.label, s.startX + (s.endX-s.startX)/2, topMargin-10);
+        }
+        const lastX = leftMargin + totalWidthPx;
+        function dateToX(dateStr) {
+            if (!dateStr) return null;
+            const d = new Date(dateStr);
+            if (d.getFullYear() !== 2026) return null;
+            if (currentScale === 'months') {
+                const month = d.getMonth();
+                const daysInMonth = new Date(2026, month+1, 0).getDate();
+                const day = d.getDate();
+                return leftMargin + month*100 + (day-1)/daysInMonth*100;
+            } else if (currentScale === 'weeks') {
+                const start2026 = new Date(2026,0,1);
+                const dayOfYear = Math.floor((d - start2026) / 86400000);
+                return leftMargin + (dayOfYear / 364) * totalWidthPx;
+            } else {
+                const monthStart = new Date(2026, selectedMonth, 1);
+                const daysInM = new Date(2026, selectedMonth+1, 0).getDate();
+                const dayOffset = (d - monthStart) / 86400000;
+                if (dayOffset < 0 || dayOffset >= daysInM) return null;
+                return leftMargin + dayOffset * (totalWidthPx / daysInM);
+            }
+        }
+        for (let i=0; i<tasksToDraw.length; i++) {
+            const t = tasksToDraw[i];
+            const y = topMargin + i*rowHeight + rowHeight/2;
+            ctx.textAlign='left'; ctx.fillStyle='#0f172a'; ctx.font='12px system-ui';
+            let shortTask = t.task.length>28 ? t.task.slice(0,25)+'...' : t.task;
+            ctx.fillText(shortTask, 12, y);
+            let startX = dateToX(t.startDate), endX = dateToX(t.deadline);
+            if (startX===null && endX!==null) startX=endX;
+            if (endX===null && startX!==null) endX=startX;
+            if (startX===null || endX===null) continue;
+            if (startX>endX) [startX,endX]=[endX,startX];
+            const drawStart = Math.max(leftMargin, startX);
+            const drawEnd = Math.min(lastX, endX);
+            if (drawEnd<=drawStart) continue;
+            ctx.fillStyle='rgba(59,130,246,0.2)';
+            ctx.beginPath(); ctx.roundRect(drawStart, y-9, drawEnd-drawStart, 18, 8); ctx.fill();
+            const filledWidth = (endX-startX) * (t.percent/100);
+            let fillEndX = startX + filledWidth;
+            if (fillEndX > drawStart) {
+                const drawFillEnd = Math.min(lastX, fillEndX);
+                if (drawFillEnd > drawStart) {
+                    ctx.fillStyle='#3b82f6';
+                    ctx.beginPath(); ctx.roundRect(drawStart, y-9, drawFillEnd-drawStart, 18, 8); ctx.fill();
+                }
+            }
+            if (endX >= leftMargin && endX <= lastX) {
+                ctx.beginPath(); ctx.arc(endX, y, 5, 0, Math.PI*2); ctx.fillStyle='#ef4444'; ctx.fill();
+                const dd = new Date(t.deadline);
+                ctx.fillStyle='#991b1b'; ctx.font='bold 9px system-ui';
+                ctx.fillText(`${dd.getDate()}.${dd.getMonth()+1}`, endX+7, y+2);
+            }
+        }
+        ctx.beginPath(); ctx.moveTo(leftMargin, topMargin+tasksToDraw.length*rowHeight); ctx.lineTo(lastX, topMargin+tasksToDraw.length*rowHeight); ctx.strokeStyle='#94a3b8'; ctx.stroke();
+    }
+    
+    function renderTableAndGantt() { renderTable(); drawGantt(); }
+    function updateGanttAndControls() {
+        currentScale = document.getElementById('ganttScaleSelect').value;
+        const monthPicker = document.getElementById('monthPicker');
+        if (currentScale === 'days') { monthPicker.style.display = 'inline-block'; selectedMonth = parseInt(monthPicker.value); }
+        else monthPicker.style.display = 'none';
+        drawGantt();
+    }
+    function setActiveTab(responsible) {
+        currentFilter = responsible;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-filter')===responsible));
+        renderTableAndGantt();
+    }
+    
+    // Обработчики
+    document.getElementById('addTaskBtn').addEventListener('click', addNewTask);
+    document.getElementById('modalCancel').addEventListener('click', closeModal);
+    document.getElementById('modalSave').addEventListener('click', saveModalChanges);
+    document.getElementById('manualRefreshBtn').addEventListener('click', drawGantt);
+    document.getElementById('ganttScaleSelect').addEventListener('change', updateGanttAndControls);
+    document.getElementById('monthPicker').addEventListener('change', () => { selectedMonth = parseInt(document.getElementById('monthPicker').value); drawGantt(); });
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', (e) => setActiveTab(btn.getAttribute('data-filter'))));
+    document.getElementById('exportBtn').addEventListener('click', exportTasks);
+    document.getElementById('copyToClipboardBtn').addEventListener('click', copyToClipboard);
+    document.getElementById('importFileInput').addEventListener('change', (e) => { if(e.target.files[0]) importFromFile(e.target.files[0]); e.target.value=''; });
+    document.getElementById('loadFromPasteBtn').addEventListener('click', loadFromPaste);
+    const respSel = document.getElementById('editResponsibleSelect');
+    const otherInp = document.getElementById('editResponsibleOther');
+    respSel.addEventListener('change', function() { otherInp.style.display = this.value === '__other__' ? 'block' : 'none'; });
+    window.addEventListener('click', (e) => { if (e.target === document.getElementById('editModal')) closeModal(); });
+    
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r) {
+            if (w<2*r) r=w/2; if (h<2*r) r=h/2;
+            this.moveTo(x+r,y); this.lineTo(x+w-r,y); this.quadraticCurveTo(x+w,y,x+w,y+r);
+            this.lineTo(x+w,y+h-r); this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+            this.lineTo(x+r,y+h); this.quadraticCurveTo(x,y+h,x,y+h-r);
+            this.lineTo(x,y+r); this.quadraticCurveTo(x,y,x+r,y);
+            return this;
+        };
+    }
+    
+    setActiveTab("Кирилл");
+    updateGanttAndControls();
+</script>
+</body>
+</html>
